@@ -26,6 +26,10 @@ Creates trace, metric, and log exporters and their OpenTelemetry providers. When
 
 Returns the signal-recording facade associated with this SDK instance.
 
+### `enabled` (property)
+
+Returns whether the SDK is currently creating new telemetry records.
+
 ### `flush(timeout=10.0)`
 
 Waits for pending traces, metrics, and logs. The timeout is in seconds. It returns `True` only when all providers finish in time and no exporter failure has been observed since the preceding `flush`.
@@ -36,9 +40,9 @@ Shuts down the OpenTelemetry providers and exporters. Repeated calls are safe. U
 
 ### Runtime controls
 
-`set_enabled(bool)` controls creation of new SDK telemetry. Existing spans can still be ended after disabling.
+`set_enabled(bool)` controls whether the SDK creates new telemetry. Spans created before disabling can still be ended and exported.
 
-`update_exporters(config)` replaces the OTLP exporters and returns whether the update succeeded. Service name, metric interval, and span/log batch settings are fixed when providers are created. Start a new SDK instance to change those settings.
+`update_exporters(config)` replaces OTLP exporters and returns whether the update succeeded. The service name, metric interval, and span/log batch settings are fixed when providers are created; start a new SDK instance to change those settings.
 
 ## `SdkConfig` and `BatchConfig`
 
@@ -60,7 +64,9 @@ Explicit values take precedence over supported OpenTelemetry environment variabl
 
 For HTTP/protobuf, provide the Collector base URL; the SDK appends `/v1/traces`, `/v1/metrics`, and `/v1/logs`. Header values in the environment variable must be percent-encoded. Values in `SdkConfig.headers` are raw.
 
-`BatchConfig.export_timeout` is accepted for API consistency, but the current OpenTelemetry Python batch processors do not pass it to exporters. Use `SdkConfig.export_timeout` to set the OTLP exporter timeout.
+`
+BatchConfig fields: max_queue_size (default 2048), max_export_batch_size (default 512), schedule_delay (span: 5 seconds, log: 1 second), export_timeout (30 seconds; not passed to the OTLP exporter by the current OpenTelemetry Python batch processor).
+BatchConfig.export_timeout` is accepted for API consistency, but the current OpenTelemetry Python batch processors do not pass it to exporters. Use `SdkConfig.export_timeout` to set the OTLP exporter timeout.
 
 ## `Observability`
 
@@ -71,6 +77,8 @@ Invalid signals are dropped and produce a diagnostic warning without business at
 ### `trace(name, kind, attributes=None, parent=None)`
 
 Starts and returns an `ObservationSpan`. Workflow and agent spans use `SignalKind.INTERNAL`; A2A spans use `CLIENT` or `SERVER`. The optional parent sets the span parent. The A2A stream-event span uses the supplied parent, or the current span, as a Span Link.
+
+SignalKind has five values: INTERNAL, CLIENT, SERVER, PRODUCER, and CONSUMER. Workflow and agent spans use INTERNAL; A2A spans use CLIENT or SERVER; PRODUCER and CONSUMER are available for message-queue-style integrations.
 
 ```python
 from openan_observability_sdk import ObservabilitySdk, SignalKind
@@ -96,8 +104,8 @@ Emits a structured log. A log can be associated with an `ObservationSpan` or an 
 
 | Method or property | Description |
 |---|---|
-| `valid` | Whether the signal passed validation and created a span |
-| `context` / `span_context` | OpenTelemetry context and span context |
+| `valid` (property) | Whether the signal passed validation and created a span |
+| `context` / `span_context` (properties) | OpenTelemetry context and span context (trace ID, span ID, flags) |
 | `attributes(mapping)` | Adds attributes allowed by the trace definition |
 | `ok()` | Sets span status to OK |
 | `error(exception=None)` | Records an optional exception and sets status to ERROR |

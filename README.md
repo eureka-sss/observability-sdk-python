@@ -152,7 +152,7 @@ For HTTP/protobuf, provide the Collector base URL; the SDK appends `/v1/traces`,
 
 `SdkConfig` batch `export_timeout` values are accepted for API parity. The current OpenTelemetry Python batch processors do not pass that value to their exporters; use `SdkConfig.export_timeout` to set the OTLP exporter timeout.
 
-Use `sdk.set_enabled(False)` to stop new SDK records at runtime. Existing spans can still be ended and exported. `sdk.update_exporters(config)` replaces OTLP exporters only when the service name, metric interval, and batch settings match the active providers.
+Use `sdk.set_enabled(False)` to stop new SDK records at runtime. The `sdk.enabled` property returns whether the SDK is currently creating new telemetry. Spans created before disabling can still be ended and exported. `sdk.update_exporters(config)` replaces OTLP exporters and returns whether the update succeeded; the service name, metric interval, and batch settings must match the active providers.
 
 ## Development
 

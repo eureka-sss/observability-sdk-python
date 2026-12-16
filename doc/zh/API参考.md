@@ -13,6 +13,11 @@ from openan_observability_sdk import ObservabilitySdk, SdkConfig
 
 with ObservabilitySdk.start(SdkConfig(service_name="diagnosis-agent")) as sdk:
     observe = sdk.observe()
+
+### `enabled` （属性）
+
+返回 SDK 当前是否在创建新的观测数据。
+
     # 使用 observe 记录 Trace、Metric 和 Log。
 ```
 
@@ -60,7 +65,9 @@ with ObservabilitySdk.start(SdkConfig(service_name="diagnosis-agent")) as sdk:
 
 HTTP/protobuf 请填写 Collector 基础 URL；SDK 会补上 `/v1/traces`、`/v1/metrics` 和 `/v1/logs`。环境变量中的 Header 值需要百分号编码；传入 `SdkConfig.headers` 的值无需编码。
 
-`BatchConfig.export_timeout` 为 API 一致性而保留，但当前 OpenTelemetry Python 批处理器不会将其传给 Exporter。OTLP Exporter 超时请使用 `SdkConfig.export_timeout`。
+`
+BatchConfig 字段：max_queue_size（默认 2048）、max_export_batch_size（默认 512）、schedule_delay（Span: 5 秒，Log: 1 秒）、export_timeout（30 秒；当前 OpenTelemetry Python 批处理器不会将其传给 Exporter）。
+BatchConfig.export_timeout` 为 API 一致性而保留，但当前 OpenTelemetry Python 批处理器不会将其传给 Exporter。OTLP Exporter 超时请使用 `SdkConfig.export_timeout`。
 
 ## `Observability`
 
@@ -71,6 +78,8 @@ HTTP/protobuf 请填写 Collector 基础 URL；SDK 会补上 `/v1/traces`、`/v1
 ### `trace(name, kind, attributes=None, parent=None)`
 
 启动并返回 `ObservationSpan`。Workflow 和 Agent Span 使用 `SignalKind.INTERNAL`；A2A Span 使用 `CLIENT` 或 `SERVER`。可选的 parent 用于设置 Span 父级。A2A stream-event Span 会将传入的 parent 或当前 Span 作为 Span Link。
+
+SignalKind 有五个值：INTERNAL、CLIENT、SERVER、PRODUCER 和 CONSUMER。Workflow 和 Agent Span 使用 INTERNAL；A2A Span 使用 CLIENT 或 SERVER；PRODUCER 和 CONSUMER 用于消息队列式集成场景。
 
 ```python
 from openan_observability_sdk import ObservabilitySdk, SignalKind
@@ -96,8 +105,8 @@ with ObservabilitySdk.start() as sdk:
 
 | 方法或属性 | 说明 |
 |---|---|
-| `valid` | 信号是否通过校验并创建了 Span |
-| `context` / `span_context` | OpenTelemetry 上下文和 Span 上下文 |
+| `valid`（属性）| 信号是否通过校验并创建了 Span |
+| `context` / `span_context`（属性）| OpenTelemetry 上下文和 Span 上下文（trace ID、span ID、flags） |
 | `attributes(mapping)` | 添加该 Trace 定义允许的属性 |
 | `ok()` | 将 Span 状态设为 OK |
 | `error(exception=None)` | 可选地记录异常，并将状态设为 ERROR |
